@@ -21,8 +21,8 @@
     .counter-placeholder-title { margin:0 0 .55rem; color:#303539; font-size:.88rem; font-weight:700; }
     .counter-value { color:var(--teal-dark); font-size:2.55rem; font-weight:750; font-variant-numeric:tabular-nums; line-height:1; }
     .counter-controls { display:flex; justify-content:center; gap:.7rem; margin-top:1.2rem; }
-    .counter-button { position:relative; display:flex; width:44px; height:44px; align-items:center; justify-content:center; padding:0; border:1px solid transparent; border-radius:12px; text-align:center; font-family:inherit; font-size:1.4rem; font-weight:600; line-height:1; transition:transform .12s ease,background .12s ease; }
-    .counter-symbol { position:absolute; top:50%; left:50%; display:block; line-height:1; font-size:1.35rem; transform:translate(-50%,-50%); }
+    .counter-button { position:relative; display:flex; width:56px; height:56px; align-items:center; justify-content:center; padding:0; border:1px solid transparent; border-radius:12px; text-align:center; font-family:inherit; font-size:1.4rem; font-weight:600; line-height:1; transition:transform .12s ease,background .12s ease; }
+    .counter-symbol { position:absolute; top:50%; left:50%; display:block; line-height:1; font-size:1.6rem; transform:translate(-50%,-50%); }
     .counter-button:active { transform:scale(.96); }
     .counter-minus { border-color:#c62828; background:#fff; color:#c62828; }
     .counter-minus:disabled { opacity:1; cursor:not-allowed; }
@@ -48,6 +48,8 @@
     .timer-name,.part-title { margin:0; color:#303539; font-size:.8rem; font-weight:650; line-height:1.35; }
     .duration-target { color:var(--muted); font-size:.74rem; font-weight:500; white-space:nowrap; }
     .timer-display { display:inline-flex; min-width:5.4rem; align-items:center; justify-content:center; padding:.25rem .42rem; border:1px solid #e4eeee; border-radius:7px; background:#f3f8f8; color:var(--teal-dark); font-variant-numeric:tabular-nums; font-size:.78rem; font-weight:750; letter-spacing:.015em; }
+    .timer-row.overtime .timer-display { border-color:#c62828; background:#fff1f1; color:#c62828; }
+    .timer-row.overtime .timer-name { color:#b42323; }
     .timer-actions { display:flex; justify-content:flex-end; gap:.35rem; }
     .timer-actions .btn { min-height:29px; padding:.26rem .5rem; border-radius:7px; font-size:.68rem; font-weight:650; line-height:1.2; }
     .btn-start { border-color:#111; background:#111; color:#fff; }
@@ -66,6 +68,16 @@
     .btn-export:hover,.btn-export:focus { border-color:var(--teal-dark); background:var(--teal-dark); color:#fff; }
     .export-actions { display:flex; justify-content:center; gap:.55rem; padding:.7rem 1rem!important; }
     .export-actions .btn { min-width:8.5rem; border-radius:8px; font-size:.75rem; font-weight:650; }
+    .participant-editor { grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:.4rem .7rem; width:100%; padding:.55rem .1rem .1rem; border-top:1px dashed #e6e9eb; }
+    .participant-fields { display:flex; flex-wrap:wrap; gap:.45rem .6rem; min-width:0; }
+    .participant-field { display:grid; flex:1 1 145px; gap:.18rem; min-width:0; }
+    .participant-field label { color:var(--muted); font-size:.65rem; font-weight:650; }
+    .participant-field input { width:100%; min-height:34px; padding:.4rem .55rem; border:1px solid #dce1e4; border-radius:7px; background:#fff; color:var(--ink); font:inherit; font-size:.74rem; }
+    .participant-field input:focus { border-color:var(--teal); outline:3px solid #3d737b20; }
+    .participant-actions { display:flex; gap:.35rem; }
+    .participant-actions .btn { min-height:34px; padding:.38rem .6rem; border-radius:7px; font-size:.68rem; font-weight:650; white-space:nowrap; }
+    .participant-status { grid-column:1/-1; min-height:.1rem; color:var(--muted); font-size:.65rem; }
+    .participant-reference { grid-column:1/-1; width:100%; padding:.28rem .5rem; border-top:1px dashed #e6e9eb; color:#647075; font-size:.68rem; }
     #print-report { color:#111; }
     #print-report h1 { margin-bottom:.25rem; font-size:1.25rem; }
     #print-report .report-meta { margin-bottom:1.1rem; color:#555; font-size:.8rem; }
@@ -75,14 +87,23 @@
     @media (max-width:600px) {
       .app-shell { padding-inline:1rem; }
       .page-title { font-size:1.18rem; }
-      .app-nav-link { padding-inline:.35rem; font-size:.68rem; }
-      .meeting-switch .btn { padding:.45rem .4rem; font-size:.73rem; }
-      .timer-row { grid-template-columns:1fr; gap:.4rem; padding:.58rem 0; }
-      .timer-line { gap:.5rem; }
+      .app-nav-link { min-height:44px; padding:.55rem .35rem; font-size:.72rem; }
+      .meeting-switch .btn { min-height:44px; padding:.55rem .4rem; font-size:.76rem; }
+      .timer-row { grid-template-columns:1fr; gap:.5rem; padding:.65rem 0; }
+      .timer-line { gap:.6rem; }
       .timer-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
-      .timer-actions .btn { width:100%; }
+      .timer-actions .btn { width:100%; min-height:42px; padding:.55rem .5rem; font-size:.76rem; }
       .timer-row.advice { margin-left:.45rem; }
+      .timer-row.advice .timer-actions .btn { min-height:38px; padding:.45rem .4rem; font-size:.72rem; }
       .nvc-heading { padding-inline:.7rem; }
+      .nvc-switch .btn { min-height:38px; padding:.4rem .6rem; font-size:.75rem; }
+      .counter-button { width:64px; height:64px; font-size:1.7rem; }
+      .counter-controls { gap:.85rem; }
+      .export-actions .btn { min-width:0; min-height:42px; flex:1 1 0; padding:.55rem .45rem; font-size:.76rem; }
+      .participant-editor { grid-template-columns:1fr; gap:.45rem; }
+      .participant-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); }
+      .participant-actions .btn { min-height:40px; flex:1; font-size:.75rem; }
+      .participant-status { min-height:0; }
     }
     @media print {
       @page { size:A4; margin:14mm; }
@@ -134,10 +155,25 @@
       return `${minutes}:${seconds}.${millis}`;
     };
 
-    function createTimerRow(name, minutes = null, extraClass = '') {
+    let participantInputSequence = 0;
+    function readParticipantNames(key) {
+      try {
+        const stored = localStorage.getItem(`cgtimer:participants:${key}`);
+        const names = stored ? JSON.parse(stored) : [];
+        return Array.isArray(names) ? names.filter(name => typeof name === 'string' && name.trim()) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function createTimerRow(name, minutes = null, extraClass = '', durationLabel = null, participantSpec = null) {
       const row = document.createElement('div');
       row.className = `timer-row ${extraClass}`.trim();
-      const durationText = Number.isFinite(minutes) ? ` <span class="duration-target">(${minutes} ${minutes === 1 ? 'minuto' : 'minutos'})</span>` : '';
+      let durationText = '';
+      if (Number.isFinite(minutes)) {
+        const text = durationLabel || `${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`;
+        durationText = ` <span class="duration-target">(${text})</span>`;
+      }
       row.innerHTML = `
         <div class="timer-line">
           <h3 class="timer-name">${name}${durationText}</h3>
@@ -148,13 +184,94 @@
           <button class="btn btn-pause" type="button" data-action="pause">Pausar</button>
           <button class="btn btn-reset" type="button" data-action="reset">Zerar</button>
         </div>`;
+
+      if (participantSpec?.reuseKey) {
+        const reference = document.createElement('div');
+        reference.className = 'participant-reference';
+        reference.dataset.participantKey = participantSpec.reuseKey;
+        const renderReference = () => {
+          const names = readParticipantNames(participantSpec.reuseKey);
+          reference.dataset.participants = names.join('|');
+          reference.textContent = names.length ? `Participante: ${names.join(' e ')}` : '';
+          reference.hidden = names.length === 0;
+        };
+        renderReference();
+        window.addEventListener('cgtimer:participants-changed', event => {
+          if (event.detail?.key === participantSpec.reuseKey) renderReference();
+        });
+        row.append(reference);
+      } else if (participantSpec) {
+        const editor = document.createElement('div');
+        editor.className = 'participant-editor';
+        editor.dataset.participantKey = participantSpec.key;
+        const fields = document.createElement('div');
+        fields.className = 'participant-fields';
+        const inputElements = [];
+        const storageKey = `cgtimer:participants:${participantSpec.key}`;
+        const savedNames = readParticipantNames(participantSpec.key);
+        for (let index = 0; index < participantSpec.count; index += 1) {
+          const field = document.createElement('div');
+          field.className = 'participant-field';
+          const inputId = `participant-${participantSpec.key}-${index + 1}-${++participantInputSequence}`;
+          const label = document.createElement('label');
+          label.htmlFor = inputId;
+          const fieldLabel = participantSpec.labels?.[index] || (participantSpec.count === 1 ? (participantSpec.label || 'Participante') : `Participante ${index + 1}`);
+          label.textContent = `${fieldLabel}:`;
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.id = inputId;
+          input.maxLength = 80;
+          input.placeholder = participantSpec.placeholders?.[index] || participantSpec.placeholder || `Participante ${index + 1}`;
+          input.autocomplete = 'off';
+          input.value = savedNames[index] || '';
+          field.append(label, input);
+          fields.append(field);
+          inputElements.push(input);
+        }
+        const actions = document.createElement('div');
+        actions.className = 'participant-actions';
+        const saveButton = document.createElement('button');
+        saveButton.className = 'btn btn-start';
+        saveButton.type = 'button';
+        saveButton.textContent = 'Salvar';
+        const clearButton = document.createElement('button');
+        clearButton.className = 'btn btn-reset';
+        clearButton.type = 'button';
+        clearButton.textContent = 'Limpar';
+        const status = document.createElement('span');
+        status.className = 'participant-status';
+        status.setAttribute('aria-live', 'polite');
+        actions.append(saveButton, clearButton);
+        editor.append(fields, actions, status);
+        row.append(editor);
+        saveButton.addEventListener('click', () => {
+          const names = inputElements.map(input => input.value.trim());
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(names));
+            status.textContent = 'Nomes salvos.';
+            window.dispatchEvent(new CustomEvent('cgtimer:participants-changed', { detail:{ key:participantSpec.key } }));
+          } catch {
+            status.textContent = 'Nao foi possivel salvar neste navegador.';
+          }
+        });
+        clearButton.addEventListener('click', () => {
+          inputElements.forEach(input => { input.value = ''; });
+          try { localStorage.removeItem(storageKey); } catch {}
+          status.textContent = 'Nomes limpos.';
+          window.dispatchEvent(new CustomEvent('cgtimer:participants-changed', { detail:{ key:participantSpec.key } }));
+          inputElements[0].focus();
+        });
+      }
+
       const display = row.querySelector('.timer-display');
       let elapsedMs = 0;
       let startedAt = null;
       let interval = null;
       const paint = () => {
         const liveMs = startedAt === null ? 0 : performance.now() - startedAt;
-        display.textContent = formatTime(elapsedMs + liveMs);
+        const totalMs = elapsedMs + liveMs;
+        display.textContent = formatTime(totalMs);
+        row.classList.toggle('overtime', Number.isFinite(minutes) && totalMs > minutes * 60000);
       };
       row.querySelector('[data-action="start"]').addEventListener('click', () => {
         if (startedAt !== null) return;
@@ -184,30 +301,34 @@
       card.className = 'card part-card group-card shadow-sm mb-3';
       card.innerHTML = `<h2 class="group-heading ${headingClass} mb-0">${title}</h2><div class="card-body"></div>`;
       const body = card.querySelector('.card-body');
-      rows.forEach(([name, minutes, extraClass]) => body.append(createTimerRow(name, minutes, extraClass || '')));
+      rows.forEach(([name, minutes, extraClass, participantSpec]) => body.append(createTimerRow(name, minutes, extraClass || '', null, participantSpec || null)));
       return card;
     }
 
     const midweek = document.querySelector('#midweek-program');
+    const meetingDurationCard = document.createElement('article');
+    meetingDurationCard.className = 'card part-card shadow-sm mb-3';
+    meetingDurationCard.innerHTML = '<div class="card-body"></div>';
+    meetingDurationCard.querySelector('.card-body').append(createTimerRow('Tempo da Reuni\u00e3o', 105, '', '1 hora e 45 minutos'));
+    midweek.append(meetingDurationCard);
     const comments = document.createElement('article');
     comments.className = 'card part-card shadow-sm mb-3';
     comments.innerHTML = '<div class="card-body"></div>';
-    comments.querySelector('.card-body').append(createTimerRow('Coment\u00e1rios Iniciais', 1));
+    comments.querySelector('.card-body').append(createTimerRow('Coment\u00e1rios Iniciais', 1, '', null, { key:'midweek-initial-comments', count:1, label:'Presidente', placeholder:'Cleonaldo' }));
     midweek.append(comments);
     const treasuresCard = createCard('Tesouros da Palavra de Deus', [
-      ['Tesouros da Palavra de Deus', 10],
-      ['Encontre Joias Espirituais', 10],
-      ['Leitura da B\u00edblia', 4],
-      ['Conselho', 1, 'advice']
+      ['Tesouros da Palavra de Deus', 10, '', { key:'treasures-talk', count:1, label:'Orador', placeholder:'Cleonaldo' }],
+      ['Encontre Joias Espirituais', 10, '', { key:'spiritual-gems', count:1, label:'Orador', placeholder:'Cleonaldo' }],
+      ['Leitura da B\u00edblia', 4, '', { key:'bible-reading', count:1, placeholder:'Cleonaldo' }],
+      ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments' }]
     ], 'heading-teal');
     treasuresCard.classList.add('treasures-card');
     midweek.append(treasuresCard);
     midweek.append(createCard('Fa\u00e7a seu melhor no minist\u00e9rio', [
-      ['Parte 1', 3], ['Conselho', 1, 'advice'],
-      ['Parte 2', 4], ['Conselho', 1, 'advice'],
-      ['Parte 3', 5], ['Conselho', 1, 'advice']
+      ['Parte 1', 3, '', { key:'ministry-part-1', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments' }],
+      ['Parte 2', 4, '', { key:'ministry-part-2', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments' }],
+      ['Parte 3', 5, '', { key:'ministry-part-3', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments' }]
     ], 'heading-gold'));
-
     const nvcCard = document.createElement('article');
     nvcCard.className = 'card part-card group-card shadow-sm mt-3';
     nvcCard.innerHTML = `
@@ -223,15 +344,15 @@
 
     const nvcTimerList = nvcCard.querySelector('#nvc-timers');
     const nvcModes = {
-      two: [['Parte 1', 15], ['Estudo b\u00edblico de Congrega\u00e7\u00e3o', 30]],
-      three: [['Parte 1', 7], ['Parte 2', 8], ['Estudo b\u00edblico de Congrega\u00e7\u00e3o', 30]]
+      two: [['Parte 1', 15, { key:'nvc-part-1', count:1, label:'Orador', placeholder:'Cleonaldo' }], ['Estudo B\u00edblico de Congrega\u00e7\u00e3o', 30, { key:'nvc-congregation-study', count:2, labels:['Dirigente','Leitor'], placeholders:['Cleonaldo','Cleonaldo'] }]],
+      three: [['Parte 1', 7, { key:'nvc-part-1', count:1, label:'Orador', placeholder:'Cleonaldo' }], ['Parte 2', 8, { key:'nvc-part-2', count:1 }], ['Estudo B\u00edblico de Congrega\u00e7\u00e3o', 30, { key:'nvc-congregation-study', count:2, labels:['Dirigente','Leitor'], placeholders:['Cleonaldo','Cleonaldo'] }]]
     };
     function renderNvc(mode) {
       let view = nvcTimerList.querySelector(`[data-nvc-view="${mode}"]`);
       if (!view) {
         view = document.createElement('div');
         view.dataset.nvcView = mode;
-        nvcModes[mode].forEach(([name, minutes]) => view.append(createTimerRow(name, minutes)));
+        nvcModes[mode].forEach(([name, minutes, participantSpec]) => view.append(createTimerRow(name, minutes, '', null, participantSpec)));
         nvcTimerList.append(view);
       }
       nvcTimerList.querySelectorAll('[data-nvc-view]').forEach(panel => {
@@ -250,19 +371,36 @@
     const closingComments = document.createElement('article');
     closingComments.className = 'card part-card shadow-sm mt-3';
     closingComments.innerHTML = '<div class="card-body"></div>';
-    closingComments.querySelector('.card-body').append(createTimerRow('Coment\u00e1rios finais', 3));
+    closingComments.querySelector('.card-body').append(createTimerRow('Coment\u00e1rios finais', 3, '', null, { reuseKey:'midweek-initial-comments' }));
     midweek.append(closingComments);
 
     const exportCard = document.createElement('article');
     exportCard.className = 'card part-card shadow-sm mt-3';
     exportCard.innerHTML = `<div class="card-body export-actions">
       <button class="btn btn-export" id="export-pdf" type="button">Exportar</button>
-      <button class="btn btn-reset" id="reset-all" type="button">Zerar todos</button>
+      <button class="btn btn-outline-danger" id="clear-names" type="button">Limpar nomes</button>
+      <button class="btn btn-reset" id="reset-all" type="button">Zerar</button>
     </div>`;
     document.querySelector('#meeting-view').append(exportCard);
 
     document.querySelector('#reset-all').addEventListener('click', () => {
       document.querySelectorAll('[data-action="reset"]').forEach(button => button.click());
+    });
+
+    document.querySelector('#clear-names').addEventListener('click', () => {
+      const keys = new Set(Array.from(document.querySelectorAll('.participant-editor')).map(editor => editor.dataset.participantKey).filter(Boolean));
+      try {
+        for (let index = 0; index < localStorage.length; index += 1) {
+          const storageKey = localStorage.key(index);
+          if (storageKey?.startsWith('cgtimer:participants:')) keys.add(storageKey.slice('cgtimer:participants:'.length));
+        }
+      } catch {}
+      keys.forEach(key => {
+        try { localStorage.removeItem(`cgtimer:participants:${key}`); } catch {}
+        window.dispatchEvent(new CustomEvent('cgtimer:participants-changed', { detail:{ key } }));
+      });
+      document.querySelectorAll('.participant-editor input').forEach(input => { input.value = ''; });
+      document.querySelectorAll('.participant-status').forEach(status => { status.textContent = 'Nomes limpos.'; });
     });
 
     document.querySelector('#export-pdf').addEventListener('click', () => {
@@ -286,7 +424,12 @@
         rows.forEach(row => {
           const cells = document.createElement('tr');
           cells.innerHTML = `<td></td><td></td>`;
-          cells.children[0].textContent = row.querySelector('.timer-name').textContent.trim();
+          const formNames = Array.from(row.querySelectorAll('.participant-field input')).map(input => input.value.trim()).filter(Boolean);
+          const reference = row.querySelector('.participant-reference');
+          const referenceNames = reference?.dataset.participants ? reference.dataset.participants.split('|').filter(Boolean) : [];
+          const participantNames = formNames.length ? formNames : referenceNames;
+          const itemName = row.querySelector('.timer-name').textContent.trim();
+          cells.children[0].textContent = participantNames.length ? `${itemName} — ${participantNames.join(', ')}` : itemName;
           cells.children[1].textContent = row.querySelector('.timer-display').textContent;
           body.append(cells);
         });
@@ -301,11 +444,19 @@
       window.print();
     });
 
+    const weekendSection = document.querySelector('#weekend-program');
+    const weekendTotalCard = document.createElement('article');
+    weekendTotalCard.className = 'card part-card shadow-sm mb-3';
+    weekendTotalCard.innerHTML = '<div class="card-body"></div>';
+    weekendTotalCard.querySelector('.card-body').append(createTimerRow('Tempo da Reuni\u00e3o', 105, '', '1 hora e 45 minutos'));
+    weekendSection.append(weekendTotalCard);
+
     const weekendCard = document.createElement('article');
     weekendCard.className = 'card part-card shadow-sm mb-3';
     weekendCard.innerHTML = '<div class="card-body"></div>';
-    weekendCard.querySelector('.card-body').append(createTimerRow('Discurso P\u00fablico'));
-    document.querySelector('#weekend-program').append(weekendCard);
+    weekendCard.querySelector('.card-body').append(createTimerRow('Discurso P\u00fablico', 30, '', null, { key:'weekend-public-talk', count:1, label:'Orador', placeholder:'Cleonaldo' }));
+    weekendCard.querySelector('.card-body').append(createTimerRow('Reuni\u00e3o de A Sentinela', 75, '', '1 hora e 15 minutos', { key:'weekend-watchtower-study', count:2, labels:['Dirigente','Leitor'], placeholders:['Cleonaldo','Cleonaldo'] }));
+    weekendSection.append(weekendCard);
     let commentCount = 0;
     const commentCountOutput = document.querySelector('#comment-count');
     const commentMinusButton = document.querySelector('#comment-minus');
