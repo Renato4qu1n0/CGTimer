@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f5">
+  <title>Cron&ocirc;metro da Reuni&atilde;o</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <style>
+    :root {
+      --teal:#3d737b; --teal-dark:#315e66; --gold:#a58a40; --red:#87332f;
+      --ink:#25282a; --muted:#747a7d; --line:#e4e7e9; --canvas:#f4f5f6;
+    }
+    body { min-height:100vh; background:var(--canvas); color:var(--ink); font-size:14px; font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; }
+    .app-shell { max-width:820px; }
+    .page-title { margin-bottom:1rem!important; font-size:1.28rem; font-weight:700; letter-spacing:-.025em; }
+    .meeting-switch { width:min(100%,520px)!important; margin:auto; padding:.25rem; border:1px solid #e0e4e6; border-radius:12px; background:#fff; box-shadow:0 2px 7px #17212a0a; }
+    .meeting-switch .btn { padding:.48rem .75rem; border:0; border-radius:9px!important; color:#697174; font-size:.78rem; font-weight:650; transition:background .16s ease,color .16s ease; }
+    .meeting-switch .btn-check:checked+.btn { color:#fff; background:var(--gold); box-shadow:0 2px 5px #a58a4026; }
+    .part-card { overflow:hidden; border:1px solid var(--line); border-radius:14px; background:#fff; box-shadow:0 2px 8px #17212a0a!important; }
+    .part-card .card-body { padding:.3rem 1rem .45rem; }
+    .group-heading { margin:0; padding:.6rem .85rem; color:#fff; font-size:.77rem; font-weight:750; letter-spacing:.045em; line-height:1.3; text-transform:uppercase; }
+    .heading-teal { background:var(--teal); }
+    .heading-gold { background:var(--gold); }
+    .nvc-heading { min-height:42px; padding:.5rem .85rem; background:var(--red); }
+    .nvc-title { flex:1 1 auto; margin:0; color:#fff; font-size:.77rem; font-weight:750; letter-spacing:.045em; line-height:1.3; text-transform:uppercase; }
+    .nvc-switch .btn { padding:.27rem .55rem; border-color:#ffffffa6; color:#fff; font-size:.7rem; font-weight:650; }
+    .nvc-switch .btn.active { color:var(--red); background:#fff; }
+    .timer-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.45rem 1rem; padding:.62rem 0; border-bottom:1px solid #edf0f1; }
+    .timer-row:last-child { border-bottom:0; }
+    .timer-line { display:flex; min-width:0; align-items:center; justify-content:space-between; gap:.6rem; }
+    .timer-name,.part-title { margin:0; color:#303539; font-size:.8rem; font-weight:650; line-height:1.35; }
+    .duration-target { color:var(--muted); font-size:.74rem; font-weight:500; white-space:nowrap; }
+    .timer-display { display:inline-flex; min-width:5.4rem; align-items:center; justify-content:center; padding:.25rem .42rem; border:1px solid #e4eeee; border-radius:7px; background:#f3f8f8; color:var(--teal-dark); font-variant-numeric:tabular-nums; font-size:.78rem; font-weight:750; letter-spacing:.015em; }
+    .timer-actions { display:flex; justify-content:flex-end; gap:.35rem; }
+    .timer-actions .btn { min-height:29px; padding:.26rem .5rem; border-radius:7px; font-size:.68rem; font-weight:650; line-height:1.2; }
+    .btn-start { border-color:#111; background:#111; color:#fff; }
+    .btn-start:hover,.btn-start:focus { border-color:#333; background:#333; color:#fff; }
+    .btn-pause { border-color:#222; background:#fff; color:#111; }
+    .btn-pause:hover,.btn-pause:focus { border-color:#222; background:#f0f1f2; color:#111; }
+    .btn-reset { border-color:#c62828; background:#c62828; color:#fff; }
+    .btn-reset:hover,.btn-reset:focus { border-color:#a91f1f; background:#a91f1f; color:#fff; }
+    .timer-row.advice { margin-left:.75rem; padding:.35rem .55rem; border-bottom:0; border-left:3px solid #d7c782; border-radius:0 7px 7px 0; background:#fffefa; }
+    .timer-row.advice .timer-name { font-size:.74rem; }
+    .timer-row.advice .duration-target { font-size:.7rem; }
+    .timer-row.advice .timer-display { min-width:5.2rem; padding:.2rem .35rem; font-size:.74rem; }
+    .timer-row.advice .timer-actions .btn { min-height:26px; padding:.2rem .42rem; font-size:.64rem; }
+    .treasures-card .timer-row.advice { border-left-color:var(--teal); background:#f1f7f7; }
+    .btn-export { border-color:var(--teal); background:var(--teal); color:#fff; }
+    .btn-export:hover,.btn-export:focus { border-color:var(--teal-dark); background:var(--teal-dark); color:#fff; }
+    .export-actions { display:flex; justify-content:center; gap:.55rem; padding:.7rem 1rem!important; }
+    .export-actions .btn { min-width:8.5rem; border-radius:8px; font-size:.75rem; font-weight:650; }
+    #print-report { color:#111; }
+    #print-report h1 { margin-bottom:.25rem; font-size:1.25rem; }
+    #print-report .report-meta { margin-bottom:1.1rem; color:#555; font-size:.8rem; }
+    #print-report table { width:100%; border-collapse:collapse; font-size:.82rem; }
+    #print-report th,#print-report td { padding:.45rem .3rem; border-bottom:1px solid #d9d9d9; text-align:left; }
+    #print-report th:last-child,#print-report td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+    @media (max-width:600px) {
+      .app-shell { padding-inline:1rem; }
+      .page-title { font-size:1.18rem; }
+      .meeting-switch .btn { padding:.45rem .4rem; font-size:.73rem; }
+      .timer-row { grid-template-columns:1fr; gap:.4rem; padding:.58rem 0; }
+      .timer-line { gap:.5rem; }
+      .timer-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .timer-actions .btn { width:100%; }
+      .timer-row.advice { margin-left:.45rem; }
+      .nvc-heading { padding-inline:.7rem; }
+    }
+    @media print {
+      @page { size:A4; margin:14mm; }
+      body { background:#fff!important; }
+      body * { visibility:hidden!important; }
+      #print-report,#print-report * { visibility:visible!important; }
+      #print-report { display:block!important; position:absolute; top:0; left:0; width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container app-shell py-4 py-md-5">
+    <header class="text-center mb-4">
+      <h1 class="page-title h2 fw-bold mb-3">Cron&ocirc;metro da Reuni&atilde;o</h1>
+      <div class="btn-group meeting-switch w-100" role="group" aria-label="Tipo de reuniao">
+        <input class="btn-check" type="radio" name="meeting" id="midweek" value="midweek" checked>
+        <label class="btn" for="midweek">Meio de Semana</label>
+        <input class="btn-check" type="radio" name="meeting" id="weekend" value="weekend">
+        <label class="btn" for="weekend">Final de Semana</label>
+      </div>
+    </header>
+    <section id="midweek-program" aria-label="Programacao de meio de semana"></section>
+    <section id="weekend-program" class="d-none" aria-label="Programacao de final de semana"></section>
+    <section id="print-report" class="d-none"></section>
+  </main>
+  <script>
+    const formatTime = milliseconds => {
+      const totalMs = Math.max(0, Math.floor(milliseconds));
+      const minutes = Math.floor(totalMs / 60000).toString().padStart(2, '0');
+      const seconds = Math.floor((totalMs % 60000) / 1000).toString().padStart(2, '0');
+      const millis = (totalMs % 1000).toString().padStart(3, '0');
+      return `${minutes}:${seconds}.${millis}`;
+    };
+
+    function createTimerRow(name, minutes = null, extraClass = '') {
+      const row = document.createElement('div');
+      row.className = `timer-row ${extraClass}`.trim();
+      const durationText = Number.isFinite(minutes) ? ` <span class="duration-target">(${minutes} ${minutes === 1 ? 'minuto' : 'minutos'})</span>` : '';
+      row.innerHTML = `
+        <div class="timer-line">
+          <h3 class="timer-name">${name}${durationText}</h3>
+          <output class="timer-display" aria-label="Tempo decorrido">00:00.000</output>
+        </div>
+        <div class="timer-actions">
+          <button class="btn btn-start" type="button" data-action="start">Iniciar</button>
+          <button class="btn btn-pause" type="button" data-action="pause">Pausar</button>
+          <button class="btn btn-reset" type="button" data-action="reset">Zerar</button>
+        </div>`;
+      const display = row.querySelector('.timer-display');
+      let elapsedMs = 0;
+      let startedAt = null;
+      let interval = null;
+      const paint = () => {
+        const liveMs = startedAt === null ? 0 : performance.now() - startedAt;
+        display.textContent = formatTime(elapsedMs + liveMs);
+      };
+      row.querySelector('[data-action="start"]').addEventListener('click', () => {
+        if (startedAt !== null) return;
+        startedAt = performance.now();
+        paint();
+        interval = window.setInterval(paint, 10);
+      });
+      row.querySelector('[data-action="pause"]').addEventListener('click', () => {
+        if (startedAt === null) return;
+        elapsedMs += performance.now() - startedAt;
+        startedAt = null;
+        window.clearInterval(interval);
+        interval = null;
+        paint();
+      });
+      row.querySelector('[data-action="reset"]').addEventListener('click', () => {
+        elapsedMs = 0;
+        startedAt = null;
+        window.clearInterval(interval);
+        interval = null;
+        paint();
+      });
+      return row;
+    }
+    function createCard(title, rows, headingClass = '') {
+      const card = document.createElement('article');
+      card.className = 'card part-card group-card shadow-sm mb-3';
+      card.innerHTML = `<h2 class="group-heading ${headingClass} mb-0">${title}</h2><div class="card-body"></div>`;
+      const body = card.querySelector('.card-body');
+      rows.forEach(([name, minutes, extraClass]) => body.append(createTimerRow(name, minutes, extraClass || '')));
+      return card;
+    }
+
+    const midweek = document.querySelector('#midweek-program');
+    const comments = document.createElement('article');
+    comments.className = 'card part-card shadow-sm mb-3';
+    comments.innerHTML = '<div class="card-body"></div>';
+    comments.querySelector('.card-body').append(createTimerRow('Coment\u00e1rios Iniciais', 1));
+    midweek.append(comments);
+    const treasuresCard = createCard('Tesouros da Palavra de Deus', [
+      ['Tesouros da Palavra de Deus', 10],
+      ['Encontre Joias Espirituais', 10],
+      ['Leitura da B\u00edblia', 4],
+      ['Conselho', 1, 'advice']
+    ], 'heading-teal');
+    treasuresCard.classList.add('treasures-card');
+    midweek.append(treasuresCard);
+    midweek.append(createCard('Fa\u00e7a seu melhor no minist\u00e9rio', [
+      ['Parte 1', 3], ['Conselho', 1, 'advice'],
+      ['Parte 2', 4], ['Conselho', 1, 'advice'],
+      ['Parte 3', 5], ['Conselho', 1, 'advice']
+    ], 'heading-gold'));
+
+    const nvcCard = document.createElement('article');
+    nvcCard.className = 'card part-card group-card shadow-sm mt-3';
+    nvcCard.innerHTML = `
+      <div class="nvc-heading d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="nvc-title">Nossa vida crist&atilde;</h2>
+        <div class="btn-group btn-group-sm nvc-switch" role="group" aria-label="Quantidade de partes">
+          <button class="btn active" type="button" data-mode="two" aria-pressed="true">2 partes</button>
+          <button class="btn" type="button" data-mode="three" aria-pressed="false">3 partes</button>
+        </div>
+      </div>
+      <div class="card-body" id="nvc-timers"></div>`;
+    midweek.append(nvcCard);
+
+    const nvcTimerList = nvcCard.querySelector('#nvc-timers');
+    const nvcModes = {
+      two: [['Parte 1', 15], ['Estudo b\u00edblico de Congrega\u00e7\u00e3o', 30]],
+      three: [['Parte 1', 7], ['Parte 2', 8], ['Estudo b\u00edblico de Congrega\u00e7\u00e3o', 30]]
+    };
+    function renderNvc(mode) {
+      let view = nvcTimerList.querySelector(`[data-nvc-view="${mode}"]`);
+      if (!view) {
+        view = document.createElement('div');
+        view.dataset.nvcView = mode;
+        nvcModes[mode].forEach(([name, minutes]) => view.append(createTimerRow(name, minutes)));
+        nvcTimerList.append(view);
+      }
+      nvcTimerList.querySelectorAll('[data-nvc-view]').forEach(panel => {
+        const active = panel === view;
+        if (!active) panel.querySelectorAll('[data-action="pause"]').forEach(button => button.click());
+        panel.classList.toggle('d-none', !active);
+      });
+      nvcCard.querySelectorAll('[data-mode]').forEach(button => {
+        const active = button.dataset.mode === mode;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }    renderNvc('two');
+    nvcCard.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => renderNvc(button.dataset.mode)));
+
+    const closingComments = document.createElement('article');
+    closingComments.className = 'card part-card shadow-sm mt-3';
+    closingComments.innerHTML = '<div class="card-body"></div>';
+    closingComments.querySelector('.card-body').append(createTimerRow('Coment\u00e1rios finais', 3));
+    midweek.append(closingComments);
+
+    const exportCard = document.createElement('article');
+    exportCard.className = 'card part-card shadow-sm mt-3';
+    exportCard.innerHTML = `<div class="card-body export-actions">
+      <button class="btn btn-export" id="export-pdf" type="button">Exportar</button>
+      <button class="btn btn-reset" id="reset-all" type="button">Zerar todos</button>
+    </div>`;
+    document.querySelector('main').insertBefore(exportCard, document.querySelector('#print-report'));
+
+    document.querySelector('#reset-all').addEventListener('click', () => {
+      document.querySelectorAll('[data-action="reset"]').forEach(button => button.click());
+    });
+
+    document.querySelector('#export-pdf').addEventListener('click', () => {
+      const selectedMeeting = document.querySelector('input[name="meeting"]:checked').value;
+      const meetingName = selectedMeeting === 'midweek' ? 'Meio de Semana' : 'Final de Semana';
+      const section = document.querySelector(selectedMeeting === 'midweek' ? '#midweek-program' : '#weekend-program');
+      const rows = Array.from(section.querySelectorAll('.timer-row')).filter(row => row.closest('.d-none') === null);
+      const report = document.querySelector('#print-report');
+      report.replaceChildren();
+      const heading = document.createElement('h1');
+      heading.textContent = 'Cron\u00f4metro da Reuni\u00e3o';
+      const meta = document.createElement('p');
+      const mode = selectedMeeting === 'midweek' ? ` - ${nvcCard.querySelector('[data-mode].active').textContent}` : '';
+      meta.className = 'report-meta';
+      meta.textContent = `${meetingName}${mode} | ${new Date().toLocaleString('pt-BR')}`;
+      report.append(heading, meta);
+      if (rows.length) {
+        const table = document.createElement('table');
+        table.innerHTML = '<thead><tr><th>Parte</th><th>Tempo</th></tr></thead><tbody></tbody>';
+        const body = table.querySelector('tbody');
+        rows.forEach(row => {
+          const cells = document.createElement('tr');
+          cells.innerHTML = `<td></td><td></td>`;
+          cells.children[0].textContent = row.querySelector('.timer-name').textContent.trim();
+          cells.children[1].textContent = row.querySelector('.timer-display').textContent;
+          body.append(cells);
+        });
+        report.append(table);
+      } else {
+        const empty = document.createElement('p');
+        empty.textContent = 'Nenhum cronometro foi registrado nesta reuniao.';
+        report.append(empty);
+      }
+      report.classList.remove('d-none');
+      window.addEventListener('afterprint', () => report.classList.add('d-none'), { once:true });
+      window.print();
+    });
+
+    const weekendCard = document.createElement('article');
+    weekendCard.className = 'card part-card shadow-sm mb-3';
+    weekendCard.innerHTML = '<div class="card-body"></div>';
+    weekendCard.querySelector('.card-body').append(createTimerRow('Discurso P\u00fablico'));
+    document.querySelector('#weekend-program').append(weekendCard);
+    document.querySelectorAll('input[name="meeting"]').forEach(input => input.addEventListener('change', () => {
+      if (!input.checked) return;
+      const isWeekend = input.value === 'weekend';
+      document.querySelector('#midweek-program').classList.toggle('d-none', isWeekend);
+      document.querySelector('#weekend-program').classList.toggle('d-none', !isWeekend);
+    }));
+  </script>
+</body>
+</html>
