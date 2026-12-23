@@ -78,6 +78,10 @@
     .participant-actions .btn { min-height:34px; padding:.38rem .6rem; border-radius:7px; font-size:.68rem; font-weight:650; white-space:nowrap; }
     .participant-status { grid-column:1/-1; min-height:.1rem; color:var(--muted); font-size:.65rem; }
     .participant-reference { grid-column:1/-1; width:100%; padding:.28rem .5rem; border-top:1px dashed #e6e9eb; color:#647075; font-size:.68rem; }
+    .advice-details { grid-column:1/-1; display:grid; gap:.22rem; width:100%; }
+    .advice-details label { color:#687174; font-size:.65rem; font-weight:700; }
+    .advice-details textarea { width:100%; min-height:58px; padding:.42rem .55rem; resize:vertical; border:1px solid #dce1e4; border-radius:7px; background:#fff; color:var(--ink); font:inherit; font-size:.72rem; }
+    .advice-details textarea:focus { border-color:var(--teal); outline:3px solid #3d737b20; }
     #print-report { color:#111; }
     #print-report h1 { margin-bottom:.25rem; font-size:1.25rem; }
     #print-report .report-meta { margin-bottom:1.1rem; color:#555; font-size:.8rem; }
@@ -186,6 +190,25 @@
         </div>`;
 
       if (participantSpec?.reuseKey) {
+        if (participantSpec.detailsKey) {
+          const details = document.createElement('div');
+          details.className = 'advice-details';
+          const detailsId = `advice-details-${participantSpec.detailsKey}`;
+          const detailsLabel = document.createElement('label');
+          detailsLabel.htmlFor = detailsId;
+          detailsLabel.textContent = 'Detalhes da parte';
+          const detailsInput = document.createElement('textarea');
+          detailsInput.id = detailsId;
+          detailsInput.maxLength = 1200;
+          detailsInput.rows = 2;
+          detailsInput.placeholder = 'Escreva os detalhes que achou interessantes...';
+          try { detailsInput.value = localStorage.getItem(`cgtimer:details:${participantSpec.detailsKey}`) || ''; } catch {}
+          detailsInput.addEventListener('input', () => {
+            try { localStorage.setItem(`cgtimer:details:${participantSpec.detailsKey}`, detailsInput.value); } catch {}
+          });
+          details.append(detailsLabel, detailsInput);
+          row.append(details);
+        }
         const reference = document.createElement('div');
         reference.className = 'participant-reference';
         reference.dataset.participantKey = participantSpec.reuseKey;
@@ -320,14 +343,14 @@
       ['Tesouros da Palavra de Deus', 10, '', { key:'treasures-talk', count:1, label:'Orador', placeholder:'Cleonaldo' }],
       ['Encontre Joias Espirituais', 10, '', { key:'spiritual-gems', count:1, label:'Orador', placeholder:'Cleonaldo' }],
       ['Leitura da B\u00edblia', 4, '', { key:'bible-reading', count:1, placeholder:'Cleonaldo' }],
-      ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente' }]
+      ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente', detailsKey:'treasures-advice' }]
     ], 'heading-teal');
     treasuresCard.classList.add('treasures-card');
     midweek.append(treasuresCard);
     midweek.append(createCard('Fa\u00e7a seu melhor no minist\u00e9rio', [
-      ['Parte 1', 3, '', { key:'ministry-part-1', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente' }],
-      ['Parte 2', 4, '', { key:'ministry-part-2', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente' }],
-      ['Parte 3', 5, '', { key:'ministry-part-3', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente' }]
+      ['Parte 1', 3, '', { key:'ministry-part-1', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente', detailsKey:'ministry-part-1-advice' }],
+      ['Parte 2', 4, '', { key:'ministry-part-2', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente', detailsKey:'ministry-part-2-advice' }],
+      ['Parte 3', 5, '', { key:'ministry-part-3', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente', detailsKey:'ministry-part-3-advice' }]
     ], 'heading-gold'));
     const nvcCard = document.createElement('article');
     nvcCard.className = 'card part-card group-card shadow-sm mt-3';
@@ -429,7 +452,9 @@
           const referenceNames = reference?.dataset.participants ? reference.dataset.participants.split('|').filter(Boolean) : [];
           const participantNames = formNames.length ? formNames : referenceNames;
           const itemName = row.querySelector('.timer-name').textContent.trim();
-          cells.children[0].textContent = participantNames.length ? `${itemName} — ${participantNames.join(', ')}` : itemName;
+          const partDetails = row.querySelector('.advice-details textarea')?.value.trim();
+          const rowSummary = participantNames.length ? `${itemName} - ${participantNames.join(', ')}` : itemName;
+          cells.children[0].textContent = partDetails ? `${rowSummary} | Detalhes: ${partDetails}` : rowSummary;
           cells.children[1].textContent = row.querySelector('.timer-display').textContent;
           body.append(cells);
         });
