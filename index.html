@@ -20,12 +20,12 @@
     .comment-counter-body { display:flex; min-height:245px; flex-direction:column; align-items:center; justify-content:center; padding:1.5rem; }
     .counter-placeholder-title { margin:0 0 .55rem; color:#303539; font-size:.88rem; font-weight:700; }
     .counter-value { color:var(--teal-dark); font-size:2.55rem; font-weight:750; font-variant-numeric:tabular-nums; line-height:1; }
-    .counter-caption { margin-top:.25rem; color:var(--muted); font-size:.72rem; }
     .counter-controls { display:flex; justify-content:center; gap:.7rem; margin-top:1.2rem; }
-    .counter-button { display:grid; width:44px; height:44px; place-items:center; border:1px solid transparent; border-radius:12px; font-size:1.4rem; font-weight:600; line-height:1; transition:transform .12s ease,background .12s ease; }
+    .counter-button { position:relative; display:flex; width:44px; height:44px; align-items:center; justify-content:center; padding:0; border:1px solid transparent; border-radius:12px; text-align:center; font-family:inherit; font-size:1.4rem; font-weight:600; line-height:1; transition:transform .12s ease,background .12s ease; }
+    .counter-symbol { position:absolute; top:50%; left:50%; display:block; line-height:1; font-size:1.35rem; transform:translate(-50%,-50%); }
     .counter-button:active { transform:scale(.96); }
-    .counter-minus { border-color:#d9dfe1; background:#fff; color:#202629; }
-    .counter-minus:disabled { opacity:.42; cursor:not-allowed; }
+    .counter-minus { border-color:#c62828; background:#fff; color:#c62828; }
+    .counter-minus:disabled { opacity:1; cursor:not-allowed; }
     .counter-plus { background:var(--teal); color:#fff; }
     .counter-plus:hover { background:var(--teal-dark); }
     .counter-placeholder-text { color:var(--muted); font-size:.78rem; }
@@ -116,10 +116,9 @@
         <div class="comment-counter-body">
           <h2 class="counter-placeholder-title">Contador de Coment&aacute;rios</h2>
           <output id="comment-count" class="counter-value" aria-live="polite" aria-atomic="true">0</output>
-          <div class="counter-caption">coment&aacute;rios</div>
           <div class="counter-controls">
-            <button class="counter-button counter-plus" id="comment-plus" type="button" aria-label="Aumentar contador">+</button>
-            <button class="counter-button counter-minus" id="comment-minus" type="button" aria-label="Diminuir contador" disabled>&minus;</button>
+            <button class="counter-button counter-plus" id="comment-plus" type="button" aria-label="Aumentar contador"><span class="counter-symbol">+</span></button>
+            <button class="counter-button counter-minus" id="comment-minus" type="button" aria-label="Diminuir contador" disabled><span class="counter-symbol">&minus;</span></button>
           </div>
         </div>
       </article>
