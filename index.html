@@ -13,6 +13,22 @@
     }
     body { min-height:100vh; background:var(--canvas); color:var(--ink); font-size:14px; font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; }
     .app-shell { max-width:820px; }
+    .app-nav { display:flex; width:min(100%,560px); margin:0 auto 1rem; padding:.25rem; gap:.2rem; border:1px solid #e0e4e6; border-radius:12px; background:#fff; box-shadow:0 2px 7px #17212a0a; }
+    .app-nav-link { flex:1 1 0; min-height:34px; padding:.4rem .55rem; border:0; border-radius:9px; background:transparent; color:#697174; font-size:.75rem; font-weight:650; }
+    .app-nav-link.active { background:var(--gold); color:#fff; box-shadow:0 2px 5px #a58a4026; }
+    .comment-counter-card { max-width:460px; margin:0 auto; }
+    .comment-counter-body { display:flex; min-height:245px; flex-direction:column; align-items:center; justify-content:center; padding:1.5rem; }
+    .counter-placeholder-title { margin:0 0 .55rem; color:#303539; font-size:.88rem; font-weight:700; }
+    .counter-value { color:var(--teal-dark); font-size:2.55rem; font-weight:750; font-variant-numeric:tabular-nums; line-height:1; }
+    .counter-caption { margin-top:.25rem; color:var(--muted); font-size:.72rem; }
+    .counter-controls { display:flex; justify-content:center; gap:.7rem; margin-top:1.2rem; }
+    .counter-button { display:grid; width:44px; height:44px; place-items:center; border:1px solid transparent; border-radius:12px; font-size:1.4rem; font-weight:600; line-height:1; transition:transform .12s ease,background .12s ease; }
+    .counter-button:active { transform:scale(.96); }
+    .counter-minus { border-color:#d9dfe1; background:#fff; color:#202629; }
+    .counter-minus:disabled { opacity:.42; cursor:not-allowed; }
+    .counter-plus { background:var(--teal); color:#fff; }
+    .counter-plus:hover { background:var(--teal-dark); }
+    .counter-placeholder-text { color:var(--muted); font-size:.78rem; }
     .page-title { margin-bottom:1rem!important; font-size:1.28rem; font-weight:700; letter-spacing:-.025em; }
     .meeting-switch { width:min(100%,520px)!important; margin:auto; padding:.25rem; border:1px solid #e0e4e6; border-radius:12px; background:#fff; box-shadow:0 2px 7px #17212a0a; }
     .meeting-switch .btn { padding:.48rem .75rem; border:0; border-radius:9px!important; color:#697174; font-size:.78rem; font-weight:650; transition:background .16s ease,color .16s ease; }
@@ -59,6 +75,7 @@
     @media (max-width:600px) {
       .app-shell { padding-inline:1rem; }
       .page-title { font-size:1.18rem; }
+      .app-nav-link { padding-inline:.35rem; font-size:.68rem; }
       .meeting-switch .btn { padding:.45rem .4rem; font-size:.73rem; }
       .timer-row { grid-template-columns:1fr; gap:.4rem; padding:.58rem 0; }
       .timer-line { gap:.5rem; }
@@ -78,8 +95,12 @@
 </head>
 <body>
   <main class="container app-shell py-4 py-md-5">
+    <nav class="app-nav nav nav-pills nav-fill" aria-label="Navegacao principal">
+      <button class="app-nav-link active" type="button" data-app-view="meeting" aria-current="page">Cron&ocirc;metro da Reuni&atilde;o</button>
+      <button class="app-nav-link" type="button" data-app-view="comments">Contador de Coment&aacute;rios</button>
+    </nav>
+    <div id="meeting-view">
     <header class="text-center mb-4">
-      <h1 class="page-title h2 fw-bold mb-3">Cron&ocirc;metro da Reuni&atilde;o</h1>
       <div class="btn-group meeting-switch w-100" role="group" aria-label="Tipo de reuniao">
         <input class="btn-check" type="radio" name="meeting" id="midweek" value="midweek" checked>
         <label class="btn" for="midweek">Meio de Semana</label>
@@ -89,6 +110,20 @@
     </header>
     <section id="midweek-program" aria-label="Programacao de meio de semana"></section>
     <section id="weekend-program" class="d-none" aria-label="Programacao de final de semana"></section>
+    </div>
+    <section id="comment-counter-view" class="d-none" aria-label="Contador de Comentarios">
+      <article class="card part-card shadow-sm comment-counter-card">
+        <div class="comment-counter-body">
+          <h2 class="counter-placeholder-title">Contador de Coment&aacute;rios</h2>
+          <output id="comment-count" class="counter-value" aria-live="polite" aria-atomic="true">0</output>
+          <div class="counter-caption">coment&aacute;rios</div>
+          <div class="counter-controls">
+            <button class="counter-button counter-plus" id="comment-plus" type="button" aria-label="Aumentar contador">+</button>
+            <button class="counter-button counter-minus" id="comment-minus" type="button" aria-label="Diminuir contador" disabled>&minus;</button>
+          </div>
+        </div>
+      </article>
+    </section>
     <section id="print-report" class="d-none"></section>
   </main>
   <script>
@@ -225,7 +260,7 @@
       <button class="btn btn-export" id="export-pdf" type="button">Exportar</button>
       <button class="btn btn-reset" id="reset-all" type="button">Zerar todos</button>
     </div>`;
-    document.querySelector('main').insertBefore(exportCard, document.querySelector('#print-report'));
+    document.querySelector('#meeting-view').append(exportCard);
 
     document.querySelector('#reset-all').addEventListener('click', () => {
       document.querySelectorAll('[data-action="reset"]').forEach(button => button.click());
@@ -272,6 +307,32 @@
     weekendCard.innerHTML = '<div class="card-body"></div>';
     weekendCard.querySelector('.card-body').append(createTimerRow('Discurso P\u00fablico'));
     document.querySelector('#weekend-program').append(weekendCard);
+    let commentCount = 0;
+    const commentCountOutput = document.querySelector('#comment-count');
+    const commentMinusButton = document.querySelector('#comment-minus');
+    function updateCommentCount() {
+      commentCountOutput.textContent = String(commentCount);
+      commentMinusButton.disabled = commentCount === 0;
+    }
+    document.querySelector('#comment-plus').addEventListener('click', () => {
+      commentCount += 1;
+      updateCommentCount();
+    });
+    commentMinusButton.addEventListener('click', () => {
+      commentCount = Math.max(0, commentCount - 1);
+      updateCommentCount();
+    });
+    document.querySelectorAll('[data-app-view]').forEach(button => button.addEventListener('click', () => {
+      const commentsActive = button.dataset.appView === 'comments';
+      document.querySelector('#meeting-view').classList.toggle('d-none', commentsActive);
+      document.querySelector('#comment-counter-view').classList.toggle('d-none', !commentsActive);
+      document.querySelectorAll('[data-app-view]').forEach(item => {
+        const active = item === button;
+        item.classList.toggle('active', active);
+        if (active) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+      });
+    }));
     document.querySelectorAll('input[name="meeting"]').forEach(input => input.addEventListener('change', () => {
       if (!input.checked) return;
       const isWeekend = input.value === 'weekend';
