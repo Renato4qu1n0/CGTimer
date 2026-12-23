@@ -82,6 +82,10 @@
     .advice-details label { color:#687174; font-size:.65rem; font-weight:700; }
     .advice-details textarea { width:100%; min-height:58px; padding:.42rem .55rem; resize:vertical; border:1px solid #dce1e4; border-radius:7px; background:#fff; color:var(--ink); font:inherit; font-size:.72rem; }
     .advice-details textarea:focus { border-color:var(--teal); outline:3px solid #3d737b20; }
+    .meeting-note { grid-column:1/-1; display:grid; gap:.22rem; width:100%; padding:.45rem .1rem .1rem; }
+    .meeting-note label { color:#687174; font-size:.65rem; font-weight:700; }
+    .meeting-note textarea { width:100%; min-height:82px; padding:.5rem .6rem; resize:vertical; border:1px solid #dce1e4; border-radius:7px; background:#fff; color:var(--ink); font:inherit; font-size:.74rem; }
+    .meeting-note textarea:focus { border-color:var(--teal); outline:3px solid #3d737b20; }
     #print-report { color:#111; }
     #print-report h1 { margin-bottom:.25rem; font-size:1.25rem; }
     #print-report .report-meta { margin-bottom:1.1rem; color:#555; font-size:.8rem; }
@@ -189,6 +193,27 @@
           <button class="btn btn-reset" type="button" data-action="reset">Zerar</button>
         </div>`;
 
+      const appendMeetingNote = (noteKey, noteLabel) => {
+        if (!noteKey) return;
+        const note = document.createElement('div');
+        note.className = 'meeting-note';
+        const noteId = `meeting-note-${noteKey}`;
+        const label = document.createElement('label');
+        label.htmlFor = noteId;
+        label.textContent = noteLabel;
+        const textarea = document.createElement('textarea');
+        textarea.id = noteId;
+        textarea.maxLength = 4000;
+        textarea.rows = 3;
+        textarea.placeholder = 'Escreva aqui...';
+        try { textarea.value = localStorage.getItem(`cgtimer:meeting-note:${noteKey}`) || ''; } catch {}
+        textarea.addEventListener('input', () => {
+          try { localStorage.setItem(`cgtimer:meeting-note:${noteKey}`, textarea.value); } catch {}
+        });
+        note.append(label, textarea);
+        row.append(note);
+      };
+
       if (participantSpec?.reuseKey) {
         if (participantSpec.detailsKey) {
           const details = document.createElement('div');
@@ -223,6 +248,7 @@
           if (event.detail?.key === participantSpec.reuseKey) renderReference();
         });
         row.append(reference);
+        appendMeetingNote(participantSpec.notesKey, participantSpec.notesLabel);
       } else if (participantSpec) {
         const editor = document.createElement('div');
         editor.className = 'participant-editor';
@@ -284,6 +310,7 @@
           window.dispatchEvent(new CustomEvent('cgtimer:participants-changed', { detail:{ key:participantSpec.key } }));
           inputElements[0].focus();
         });
+        appendMeetingNote(participantSpec.notesKey, participantSpec.notesLabel);
       }
 
       const display = row.querySelector('.timer-display');
@@ -337,7 +364,7 @@
     const comments = document.createElement('article');
     comments.className = 'card part-card shadow-sm mb-3';
     comments.innerHTML = '<div class="card-body"></div>';
-    comments.querySelector('.card-body').append(createTimerRow('Coment\u00e1rios Iniciais', 1, '', null, { key:'midweek-initial-comments', count:1, label:'Presidente', placeholder:'Cleonaldo' }));
+    comments.querySelector('.card-body').append(createTimerRow('Coment\u00e1rios Iniciais', 1, '', null, { key:'midweek-initial-comments', count:1, label:'Presidente', placeholder:'Cleonaldo', notesKey:'initial-comments', notesLabel:'Coment\u00e1rio inicial' }));
     midweek.append(comments);
     const treasuresCard = createCard('Tesouros da Palavra de Deus', [
       ['Tesouros da Palavra de Deus', 10, '', { key:'treasures-talk', count:1, label:'Orador', placeholder:'Cleonaldo' }],
@@ -394,14 +421,14 @@
     const closingComments = document.createElement('article');
     closingComments.className = 'card part-card shadow-sm mt-3';
     closingComments.innerHTML = '<div class="card-body"></div>';
-    closingComments.querySelector('.card-body').append(createTimerRow('Coment\u00e1rios finais', 3, '', null, { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente' }));
+    closingComments.querySelector('.card-body').append(createTimerRow('Coment\u00e1rios finais', 3, '', null, { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente', notesKey:'closing-comments', notesLabel:'Coment\u00e1rios finais' }));
     midweek.append(closingComments);
 
     const exportCard = document.createElement('article');
     exportCard.className = 'card part-card shadow-sm mt-3';
     exportCard.innerHTML = `<div class="card-body export-actions">
       <button class="btn btn-export" id="export-pdf" type="button">Exportar</button>
-      <button class="btn btn-outline-danger" id="clear-names" type="button">Limpar nomes</button>
+      <button class="btn btn-outline-danger" id="clear-texts" type="button">Limpar Textos</button>
       <button class="btn btn-reset" id="reset-all" type="button">Zerar</button>
     </div>`;
     document.querySelector('#meeting-view').append(exportCard);
@@ -410,20 +437,24 @@
       document.querySelectorAll('[data-action="reset"]').forEach(button => button.click());
     });
 
-    document.querySelector('#clear-names').addEventListener('click', () => {
-      const keys = new Set(Array.from(document.querySelectorAll('.participant-editor')).map(editor => editor.dataset.participantKey).filter(Boolean));
+    document.querySelector('#clear-texts').addEventListener('click', () => {
+      const participantKeys = new Set(Array.from(document.querySelectorAll('.participant-editor')).map(editor => editor.dataset.participantKey).filter(Boolean));
       try {
+        const storageKeys = [];
         for (let index = 0; index < localStorage.length; index += 1) {
           const storageKey = localStorage.key(index);
-          if (storageKey?.startsWith('cgtimer:participants:')) keys.add(storageKey.slice('cgtimer:participants:'.length));
+          if (storageKey?.startsWith('cgtimer:participants:')) participantKeys.add(storageKey.slice('cgtimer:participants:'.length));
+          if (storageKey?.startsWith('cgtimer:details:') || storageKey?.startsWith('cgtimer:meeting-note:')) storageKeys.push(storageKey);
         }
+        storageKeys.forEach(storageKey => localStorage.removeItem(storageKey));
       } catch {}
-      keys.forEach(key => {
+      participantKeys.forEach(key => {
         try { localStorage.removeItem(`cgtimer:participants:${key}`); } catch {}
         window.dispatchEvent(new CustomEvent('cgtimer:participants-changed', { detail:{ key } }));
       });
       document.querySelectorAll('.participant-editor input').forEach(input => { input.value = ''; });
-      document.querySelectorAll('.participant-status').forEach(status => { status.textContent = 'Nomes limpos.'; });
+      document.querySelectorAll('.advice-details textarea, .meeting-note textarea').forEach(textarea => { textarea.value = ''; });
+      document.querySelectorAll('.participant-status').forEach(status => { status.textContent = 'Textos limpos.'; });
     });
 
     document.querySelector('#export-pdf').addEventListener('click', () => {
@@ -453,8 +484,12 @@
           const participantNames = formNames.length ? formNames : referenceNames;
           const itemName = row.querySelector('.timer-name').textContent.trim();
           const partDetails = row.querySelector('.advice-details textarea')?.value.trim();
+          const meetingNote = row.querySelector('.meeting-note textarea')?.value.trim();
           const rowSummary = participantNames.length ? `${itemName} - ${participantNames.join(', ')}` : itemName;
-          cells.children[0].textContent = partDetails ? `${rowSummary} | Detalhes: ${partDetails}` : rowSummary;
+          const annotations = [];
+          if (partDetails) annotations.push(`Detalhes: ${partDetails}`);
+          if (meetingNote) annotations.push(meetingNote);
+          cells.children[0].textContent = annotations.length ? `${rowSummary} | ${annotations.join(' | ')}` : rowSummary;
           cells.children[1].textContent = row.querySelector('.timer-display').textContent;
           body.append(cells);
         });
