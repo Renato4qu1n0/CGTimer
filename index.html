@@ -192,7 +192,7 @@
         const renderReference = () => {
           const names = readParticipantNames(participantSpec.reuseKey);
           reference.dataset.participants = names.join('|');
-          reference.textContent = names.length ? `Participante: ${names.join(' e ')}` : '';
+          reference.textContent = names.length ? `${participantSpec.reuseLabel || 'Participante'}: ${names.join(' e ')}` : '';
           reference.hidden = names.length === 0;
         };
         renderReference();
@@ -320,14 +320,14 @@
       ['Tesouros da Palavra de Deus', 10, '', { key:'treasures-talk', count:1, label:'Orador', placeholder:'Cleonaldo' }],
       ['Encontre Joias Espirituais', 10, '', { key:'spiritual-gems', count:1, label:'Orador', placeholder:'Cleonaldo' }],
       ['Leitura da B\u00edblia', 4, '', { key:'bible-reading', count:1, placeholder:'Cleonaldo' }],
-      ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments' }]
+      ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente' }]
     ], 'heading-teal');
     treasuresCard.classList.add('treasures-card');
     midweek.append(treasuresCard);
     midweek.append(createCard('Fa\u00e7a seu melhor no minist\u00e9rio', [
-      ['Parte 1', 3, '', { key:'ministry-part-1', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments' }],
-      ['Parte 2', 4, '', { key:'ministry-part-2', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments' }],
-      ['Parte 3', 5, '', { key:'ministry-part-3', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments' }]
+      ['Parte 1', 3, '', { key:'ministry-part-1', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente' }],
+      ['Parte 2', 4, '', { key:'ministry-part-2', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente' }],
+      ['Parte 3', 5, '', { key:'ministry-part-3', count:2, placeholders:['Cleonaldo','Cleonaldo'] }], ['Conselho', 1, 'advice', { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente' }]
     ], 'heading-gold'));
     const nvcCard = document.createElement('article');
     nvcCard.className = 'card part-card group-card shadow-sm mt-3';
@@ -371,7 +371,7 @@
     const closingComments = document.createElement('article');
     closingComments.className = 'card part-card shadow-sm mt-3';
     closingComments.innerHTML = '<div class="card-body"></div>';
-    closingComments.querySelector('.card-body').append(createTimerRow('Coment\u00e1rios finais', 3, '', null, { reuseKey:'midweek-initial-comments' }));
+    closingComments.querySelector('.card-body').append(createTimerRow('Coment\u00e1rios finais', 3, '', null, { reuseKey:'midweek-initial-comments', reuseLabel:'Presidente' }));
     midweek.append(closingComments);
 
     const exportCard = document.createElement('article');
