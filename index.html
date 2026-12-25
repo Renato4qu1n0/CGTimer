@@ -96,6 +96,7 @@
     #print-report table { width:100%; border-collapse:collapse; font-size:.82rem; }
     #print-report th,#print-report td { padding:.45rem .3rem; border-bottom:1px solid #d9d9d9; text-align:left; }
     #print-report th:last-child,#print-report td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+    #print-report .report-overtime { color:#c62828!important; font-weight:700; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
     @media (max-width:600px) {
       .app-shell { padding-inline:1rem; }
       .page-title { font-size:1.18rem; }
@@ -184,6 +185,13 @@
       const millis = (totalMs % 1000).toString().padStart(3, '0');
       return `${minutes}:${seconds}.${millis}`;
     };
+
+    function formatReportTime(milliseconds) {
+      const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return `Tempo da parte: ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'} ${seconds} ${seconds === 1 ? 'segundo' : 'segundos'}`;
+    }
 
     let participantInputSequence = 0;
     function readParticipantNames(key) {
@@ -344,6 +352,8 @@
       let elapsedMs = 0;
       let startedAt = null;
       let interval = null;
+      row.getElapsedMs = () => elapsedMs + (startedAt === null ? 0 : performance.now() - startedAt);
+      row.timeLimitMs = Number.isFinite(minutes) ? minutes * 60000 : null;
       const paint = () => {
         const liveMs = startedAt === null ? 0 : performance.now() - startedAt;
         const totalMs = elapsedMs + liveMs;
@@ -454,6 +464,7 @@
     const exportCard = document.createElement('article');
     exportCard.className = 'card part-card shadow-sm mt-3';
     exportCard.innerHTML = `<div class="card-body export-actions">
+      <button class="btn btn-outline-danger" id="clear-names" type="button">Limpar nomes</button>
       <button class="btn btn-export" id="export-pdf" type="button">Exportar</button>
       <button class="btn btn-reset" id="reset-all" type="button">Zerar</button>
     </div>`;
@@ -463,24 +474,35 @@
       document.querySelectorAll('[data-action="reset"]').forEach(button => button.click());
     });
 
-    document.querySelector('#clear-texts').addEventListener('click', () => {
+    function clearParticipantNames() {
       const participantKeys = new Set(Array.from(document.querySelectorAll('.participant-editor')).map(editor => editor.dataset.participantKey).filter(Boolean));
       try {
-        const storageKeys = [];
         for (let index = 0; index < localStorage.length; index += 1) {
           const storageKey = localStorage.key(index);
           if (storageKey?.startsWith('cgtimer:participants:')) participantKeys.add(storageKey.slice('cgtimer:participants:'.length));
-          if (storageKey?.startsWith('cgtimer:details:') || storageKey?.startsWith('cgtimer:meeting-note:')) storageKeys.push(storageKey);
         }
-        storageKeys.forEach(storageKey => localStorage.removeItem(storageKey));
       } catch {}
       participantKeys.forEach(key => {
         try { localStorage.removeItem(`cgtimer:participants:${key}`); } catch {}
         window.dispatchEvent(new CustomEvent('cgtimer:participants-changed', { detail:{ key } }));
       });
       document.querySelectorAll('.participant-editor input').forEach(input => { input.value = ''; });
+      document.querySelectorAll('.participant-status').forEach(status => { status.textContent = 'Nomes limpos.'; });
+      buildPresidency();
+    }
+
+    document.querySelector('#clear-names').addEventListener('click', clearParticipantNames);
+    document.querySelector('#clear-texts').addEventListener('click', () => {
+      clearParticipantNames();
+      try {
+        const storageKeys = [];
+        for (let index = 0; index < localStorage.length; index += 1) {
+          const storageKey = localStorage.key(index);
+          if (storageKey?.startsWith('cgtimer:details:') || storageKey?.startsWith('cgtimer:meeting-note:')) storageKeys.push(storageKey);
+        }
+        storageKeys.forEach(storageKey => localStorage.removeItem(storageKey));
+      } catch {}
       document.querySelectorAll('.advice-details textarea, .meeting-note textarea').forEach(textarea => { textarea.value = ''; });
-      document.querySelectorAll('.participant-status').forEach(status => { status.textContent = 'Textos limpos.'; });
       buildPresidency();
     });
 
@@ -500,24 +522,22 @@
       report.append(heading, meta);
       if (rows.length) {
         const table = document.createElement('table');
-        table.innerHTML = '<thead><tr><th>Parte</th><th>Tempo</th></tr></thead><tbody></tbody>';
+        table.innerHTML = '<thead><tr><th>Nome</th><th>Tema</th><th>Tempo</th></tr></thead><tbody></tbody>';
         const body = table.querySelector('tbody');
         rows.forEach(row => {
           const cells = document.createElement('tr');
-          cells.innerHTML = `<td></td><td></td>`;
+          cells.innerHTML = `<td></td><td></td><td></td>`;
           const formNames = Array.from(row.querySelectorAll('.participant-field input')).map(input => input.value.trim()).filter(Boolean);
           const reference = row.querySelector('.participant-reference');
           const referenceNames = reference?.dataset.participants ? reference.dataset.participants.split('|').filter(Boolean) : [];
           const participantNames = formNames.length ? formNames : referenceNames;
-          const itemName = row.querySelector('.timer-name').textContent.trim();
-          const partDetails = row.querySelector('.advice-details textarea')?.value.trim();
-          const meetingNote = row.querySelector('.meeting-note textarea')?.value.trim();
-          const rowSummary = participantNames.length ? `${itemName} - ${participantNames.join(', ')}` : itemName;
-          const annotations = [];
-          if (partDetails) annotations.push(`Detalhes: ${partDetails}`);
-          if (meetingNote) annotations.push(meetingNote);
-          cells.children[0].textContent = annotations.length ? `${rowSummary} | ${annotations.join(' | ')}` : rowSummary;
-          cells.children[1].textContent = row.querySelector('.timer-display').textContent;
+          const theme = row.querySelector('.timer-name').cloneNode(true);
+          theme.querySelectorAll('.duration-target').forEach(element => element.remove());
+          cells.children[0].textContent = participantNames.join(', ');
+          cells.children[1].textContent = theme.textContent.trim();
+          const elapsed = row.getElapsedMs();
+          cells.children[2].textContent = formatReportTime(elapsed);
+          if (row.timeLimitMs !== null && elapsed > row.timeLimitMs) cells.children[2].classList.add('report-overtime');
           body.append(cells);
         });
         report.append(table);
