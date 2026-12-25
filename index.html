@@ -13,7 +13,7 @@
     }
     body { min-height:100vh; background:var(--canvas); color:var(--ink); font-size:14px; font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; }
     .app-shell { max-width:820px; }
-    .app-nav { display:flex; width:min(100%,560px); margin:0 auto 1rem; padding:.25rem; gap:.2rem; border:1px solid #e0e4e6; border-radius:12px; background:#fff; box-shadow:0 2px 7px #17212a0a; }
+    .app-nav { display:flex; width:min(100%,680px); margin:0 auto 1rem; padding:.25rem; gap:.2rem; border:1px solid #e0e4e6; border-radius:12px; background:#fff; box-shadow:0 2px 7px #17212a0a; }
     .app-nav-link { flex:1 1 0; min-height:34px; padding:.4rem .55rem; border:0; border-radius:9px; background:transparent; color:#697174; font-size:.75rem; font-weight:650; }
     .app-nav-link.active { background:var(--gold); color:#fff; box-shadow:0 2px 5px #a58a4026; }
     .comment-counter-card { max-width:460px; margin:0 auto; }
@@ -86,6 +86,10 @@
     .meeting-note label { color:#687174; font-size:.65rem; font-weight:700; }
     .meeting-note textarea { width:100%; min-height:82px; padding:.5rem .6rem; resize:vertical; border:1px solid #dce1e4; border-radius:7px; background:#fff; color:var(--ink); font:inherit; font-size:.74rem; }
     .meeting-note textarea:focus { border-color:var(--teal); outline:3px solid #3d737b20; }
+    #meeting-view .advice-details, #meeting-view .meeting-note { display:none; }
+    #presidency-view .timer-row { grid-template-columns:1fr; }
+    #presidency-view .timer-line { display:block; }
+    #presidency-view .participant-reference:empty { display:none; }
     #print-report { color:#111; }
     #print-report h1 { margin-bottom:.25rem; font-size:1.25rem; }
     #print-report .report-meta { margin-bottom:1.1rem; color:#555; font-size:.8rem; }
@@ -126,6 +130,7 @@
   <main class="container app-shell py-4 py-md-5">
     <nav class="app-nav nav nav-pills nav-fill" aria-label="Navegacao principal">
       <button class="app-nav-link active" type="button" data-app-view="meeting" aria-current="page">Cron&ocirc;metro da Reuni&atilde;o</button>
+      <button class="app-nav-link" type="button" data-app-view="presidency">Presid&ecirc;ncia</button>
       <button class="app-nav-link" type="button" data-app-view="comments">Contador de Coment&aacute;rios</button>
     </nav>
     <div id="meeting-view">
@@ -152,6 +157,23 @@
         </div>
       </article>
     </section>
+    <section id="presidency-view" class="d-none" aria-label="Presidencia">
+      <header class="text-center mb-4">
+        <div class="btn-group meeting-switch w-100" role="group" aria-label="Tipo de reuniao da presidencia">
+          <input class="btn-check" type="radio" name="presidency-meeting" id="presidency-midweek" value="midweek" checked>
+          <label class="btn" for="presidency-midweek">Meio de Semana</label>
+          <input class="btn-check" type="radio" name="presidency-meeting" id="presidency-weekend" value="weekend">
+          <label class="btn" for="presidency-weekend">Final de Semana</label>
+        </div>
+      </header>
+      <div id="presidency-midweek-program" class="presidency-program"></div>
+      <div id="presidency-weekend-program" class="presidency-program d-none"></div>
+      <article class="card part-card shadow-sm mt-3">
+        <div class="card-body export-actions">
+          <button class="btn btn-outline-danger" id="clear-texts" type="button">Limpar Textos</button>
+        </div>
+      </article>
+    </section>
     <section id="print-report" class="d-none"></section>
   </main>
   <script>
@@ -168,7 +190,7 @@
       try {
         const stored = localStorage.getItem(`cgtimer:participants:${key}`);
         const names = stored ? JSON.parse(stored) : [];
-        return Array.isArray(names) ? names.filter(name => typeof name === 'string' && name.trim()) : [];
+        return Array.isArray(names) ? names.map(name => typeof name === 'string' ? name.trim() : '') : [];
       } catch {
         return [];
       }
@@ -238,7 +260,7 @@
         reference.className = 'participant-reference';
         reference.dataset.participantKey = participantSpec.reuseKey;
         const renderReference = () => {
-          const names = readParticipantNames(participantSpec.reuseKey);
+          const names = readParticipantNames(participantSpec.reuseKey).filter(Boolean);
           reference.dataset.participants = names.join('|');
           reference.textContent = names.length ? `${participantSpec.reuseLabel || 'Participante'}: ${names.join(' e ')}` : '';
           reference.hidden = names.length === 0;
@@ -293,6 +315,11 @@
         actions.append(saveButton, clearButton);
         editor.append(fields, actions, status);
         row.append(editor);
+        window.addEventListener('cgtimer:participants-changed', event => {
+          if (event.detail?.key !== participantSpec.key) return;
+          const names = readParticipantNames(participantSpec.key);
+          inputElements.forEach((input, index) => { input.value = names[index] || ''; });
+        });
         saveButton.addEventListener('click', () => {
           const names = inputElements.map(input => input.value.trim());
           try {
@@ -308,7 +335,7 @@
           try { localStorage.removeItem(storageKey); } catch {}
           status.textContent = 'Nomes limpos.';
           window.dispatchEvent(new CustomEvent('cgtimer:participants-changed', { detail:{ key:participantSpec.key } }));
-          inputElements[0].focus();
+          if (inputElements[0].getClientRects().length) inputElements[0].focus();
         });
         appendMeetingNote(participantSpec.notesKey, participantSpec.notesLabel);
       }
@@ -428,7 +455,6 @@
     exportCard.className = 'card part-card shadow-sm mt-3';
     exportCard.innerHTML = `<div class="card-body export-actions">
       <button class="btn btn-export" id="export-pdf" type="button">Exportar</button>
-      <button class="btn btn-outline-danger" id="clear-texts" type="button">Limpar Textos</button>
       <button class="btn btn-reset" id="reset-all" type="button">Zerar</button>
     </div>`;
     document.querySelector('#meeting-view').append(exportCard);
@@ -455,6 +481,7 @@
       document.querySelectorAll('.participant-editor input').forEach(input => { input.value = ''; });
       document.querySelectorAll('.advice-details textarea, .meeting-note textarea').forEach(textarea => { textarea.value = ''; });
       document.querySelectorAll('.participant-status').forEach(status => { status.textContent = 'Textos limpos.'; });
+      buildPresidency();
     });
 
     document.querySelector('#export-pdf').addEventListener('click', () => {
@@ -532,10 +559,75 @@
       commentCount = Math.max(0, commentCount - 1);
       updateCommentCount();
     });
+    function buildPresidency() {
+      ['midweek', 'weekend'].forEach(meeting => {
+        const source = document.querySelector(`#${meeting}-program`);
+        const target = document.querySelector(`#presidency-${meeting}-program`);
+        const copy = document.createElement('div');
+        Array.from(source.childNodes).forEach(node => copy.append(node.cloneNode(true)));
+        const originals = Array.from(source.querySelectorAll('input, textarea, button'));
+        const controls = Array.from(copy.querySelectorAll('input, textarea, button'));
+        const sourceRows = Array.from(source.querySelectorAll('.timer-row'));
+        const copiedRows = Array.from(copy.querySelectorAll('.timer-row'));
+        const syncFields = () => {
+          controls.forEach((control, index) => {
+            const original = originals[index];
+            if (control.matches('input, textarea')) control.value = original.value;
+          });
+          copiedRows.forEach((row, index) => {
+            const original = sourceRows[index];
+            const reference = row.querySelector('.participant-reference');
+            const originalReference = original.querySelector('.participant-reference');
+            if (reference && originalReference) {
+              reference.textContent = originalReference.textContent;
+              reference.hidden = originalReference.hidden;
+              reference.dataset.participants = originalReference.dataset.participants || '';
+            }
+            const status = row.querySelector('.participant-status');
+            if (status) status.textContent = original.querySelector('.participant-status')?.textContent || '';
+          });
+        };
+        controls.forEach((control, index) => {
+          const original = originals[index];
+          if (control.matches('input, textarea')) {
+            control.value = original.value;
+            control.addEventListener('input', () => {
+              original.value = control.value;
+              original.dispatchEvent(new Event('input', { bubbles:true }));
+            });
+          } else if (control.matches('.participant-actions button')) {
+            control.addEventListener('click', () => { original.click(); syncFields(); });
+          } else if (control.matches('[data-mode]')) {
+            control.addEventListener('click', () => { original.click(); buildPresidency(); });
+          }
+        });
+        const idMap = new Map();
+        copy.querySelectorAll('[id]').forEach(element => {
+          const oldId = element.id;
+          element.id = `presidency-${oldId}`;
+          idMap.set(oldId, element.id);
+        });
+        copy.querySelectorAll('label[for]').forEach(label => {
+          if (idMap.has(label.htmlFor)) label.htmlFor = idMap.get(label.htmlFor);
+        });
+        copy.querySelectorAll('.timer-actions, .timer-display').forEach(element => element.remove());
+        copiedRows.forEach(row => {
+          row.classList.remove('overtime');
+          if (!row.querySelector('.participant-editor, .participant-reference, .advice-details, .meeting-note')) row.remove();
+        });
+        copy.querySelectorAll('.part-card').forEach(card => {
+          if (!card.querySelector('.timer-row')) card.remove();
+        });
+        target.replaceChildren(copy);
+      });
+    }
+
     document.querySelectorAll('[data-app-view]').forEach(button => button.addEventListener('click', () => {
-      const commentsActive = button.dataset.appView === 'comments';
-      document.querySelector('#meeting-view').classList.toggle('d-none', commentsActive);
-      document.querySelector('#comment-counter-view').classList.toggle('d-none', !commentsActive);
+      const view = button.dataset.appView;
+      if (view === 'presidency') buildPresidency();
+      document.querySelector('#meeting-view').classList.toggle('d-none', view !== 'meeting');
+      document.querySelector('#comment-counter-view').classList.toggle('d-none', view !== 'comments');
+      document.querySelector('#presidency-view').classList.toggle('d-none', view !== 'presidency');
       document.querySelectorAll('[data-app-view]').forEach(item => {
         const active = item === button;
         item.classList.toggle('active', active);
@@ -543,12 +635,20 @@
         else item.removeAttribute('aria-current');
       });
     }));
-    document.querySelectorAll('input[name="meeting"]').forEach(input => input.addEventListener('change', () => {
-      if (!input.checked) return;
-      const isWeekend = input.value === 'weekend';
+    function selectMeeting(value) {
+      const isWeekend = value === 'weekend';
+      document.querySelectorAll('input[name="meeting"], input[name="presidency-meeting"]').forEach(input => {
+        input.checked = input.value === value;
+      });
       document.querySelector('#midweek-program').classList.toggle('d-none', isWeekend);
       document.querySelector('#weekend-program').classList.toggle('d-none', !isWeekend);
+      document.querySelector('#presidency-midweek-program').classList.toggle('d-none', isWeekend);
+      document.querySelector('#presidency-weekend-program').classList.toggle('d-none', !isWeekend);
+    }
+    document.querySelectorAll('input[name="meeting"], input[name="presidency-meeting"]').forEach(input => input.addEventListener('change', () => {
+      if (input.checked) selectMeeting(input.value);
     }));
+    buildPresidency();
   </script>
 </body>
 </html>
