@@ -52,6 +52,7 @@
     .timer-row.overtime .timer-name { color:#b42323; }
     .timer-actions { display:flex; justify-content:flex-end; gap:.35rem; }
     .timer-actions .btn { min-height:29px; padding:.26rem .5rem; border-radius:7px; font-size:.68rem; font-weight:650; line-height:1.2; }
+    .timer-lock-hint { grid-column:1/-1; color:var(--muted); font-size:.7rem; }
     .btn-start { border-color:#111; background:#111; color:#fff; }
     .btn-start:hover,.btn-start:focus { border-color:#333; background:#333; color:#fff; }
     .btn-pause { border-color:#222; background:#fff; color:#111; }
@@ -351,7 +352,11 @@
       const display = row.querySelector('.timer-display');
       let elapsedMs = 0;
       let startedAt = null;
+      let hasStarted = false;
       let interval = null;
+      row.isRunning = () => startedAt !== null;
+      row.hasStarted = () => hasStarted;
+      row.canStart = () => true;
       row.getElapsedMs = () => elapsedMs + (startedAt === null ? 0 : performance.now() - startedAt);
       row.timeLimitMs = Number.isFinite(minutes) ? minutes * 60000 : null;
       const paint = () => {
@@ -361,10 +366,12 @@
         row.classList.toggle('overtime', Number.isFinite(minutes) && totalMs > minutes * 60000);
       };
       row.querySelector('[data-action="start"]').addEventListener('click', () => {
-        if (startedAt !== null) return;
+        if (startedAt !== null || !row.canStart()) return;
         startedAt = performance.now();
+        hasStarted = true;
         paint();
         interval = window.setInterval(paint, 10);
+        row.dispatchEvent(new Event('timerstatechange'));
       });
       row.querySelector('[data-action="pause"]').addEventListener('click', () => {
         if (startedAt === null) return;
@@ -373,13 +380,16 @@
         window.clearInterval(interval);
         interval = null;
         paint();
+        row.dispatchEvent(new Event('timerstatechange'));
       });
       row.querySelector('[data-action="reset"]').addEventListener('click', () => {
         elapsedMs = 0;
         startedAt = null;
+        hasStarted = false;
         window.clearInterval(interval);
         interval = null;
         paint();
+        row.dispatchEvent(new Event('timerstatechange'));
       });
       return row;
     }
@@ -396,12 +406,14 @@
     const meetingDurationCard = document.createElement('article');
     meetingDurationCard.className = 'card part-card shadow-sm mb-3';
     meetingDurationCard.innerHTML = '<div class="card-body"></div>';
-    meetingDurationCard.querySelector('.card-body').append(createTimerRow('Tempo da Reuni\u00e3o', 105, '', '1 hora e 45 minutos'));
+    const midweekMeetingTimer = createTimerRow('Tempo da Reuni\u00e3o', 105, '', '1 hora e 45 minutos');
+    meetingDurationCard.querySelector('.card-body').append(midweekMeetingTimer);
     midweek.append(meetingDurationCard);
     const comments = document.createElement('article');
     comments.className = 'card part-card shadow-sm mb-3';
     comments.innerHTML = '<div class="card-body"></div>';
-    comments.querySelector('.card-body').append(createTimerRow('Coment\u00e1rios Iniciais', 1, '', null, { key:'midweek-initial-comments', count:1, label:'Presidente', placeholder:'Cleonaldo', notesKey:'initial-comments', notesLabel:'Coment\u00e1rio inicial' }));
+    const initialCommentsTimer = createTimerRow('Coment\u00e1rios Iniciais', 1, '', null, { key:'midweek-initial-comments', count:1, label:'Presidente', placeholder:'Cleonaldo', notesKey:'initial-comments', notesLabel:'Coment\u00e1rio inicial' });
+    comments.querySelector('.card-body').append(initialCommentsTimer);
     midweek.append(comments);
     const treasuresCard = createCard('Tesouros da Palavra de Deus', [
       ['Tesouros da Palavra de Deus', 10, '', { key:'treasures-talk', count:1, label:'Orador', placeholder:'Cleonaldo' }],
@@ -453,7 +465,10 @@
         button.setAttribute('aria-pressed', String(active));
       });
     }    renderNvc('two');
-    nvcCard.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => renderNvc(button.dataset.mode)));
+    nvcCard.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
+      renderNvc(button.dataset.mode);
+      wireTimerSequence(midweek);
+    }));
 
     const closingComments = document.createElement('article');
     closingComments.className = 'card part-card shadow-sm mt-3';
@@ -579,6 +594,41 @@
       commentCount = Math.max(0, commentCount - 1);
       updateCommentCount();
     });
+    function wireTimerSequence(section) {
+      const rows = Array.from(section.querySelectorAll('.timer-row')).filter(row => !row.closest('[data-nvc-view].d-none'));
+      rows.forEach((row, index) => {
+        const startButton = row.querySelector('[data-action="start"]');
+        const previous = rows[index - 1];
+        let hint = row.querySelector('.timer-lock-hint');
+        if (!previous) {
+          row.canStart = () => true;
+          startButton.disabled = false;
+          hint?.remove();
+          return;
+        }
+        const requiresRunning = section === midweek && index === 1;
+        row.canStart = () => requiresRunning ? previous.isRunning() : previous.hasStarted();
+        const locked = !row.canStart();
+        startButton.disabled = locked;
+        if (!hint) {
+          hint = document.createElement('span');
+          hint.className = 'timer-lock-hint';
+          row.append(hint);
+        }
+        const previousTitle = previous.querySelector('.timer-name').cloneNode(true);
+        previousTitle.querySelectorAll('.duration-target').forEach(element => element.remove());
+        hint.textContent = requiresRunning
+          ? 'Inicie o Tempo da Reuni\u00e3o para liberar este cron\u00f4metro.'
+          : `Inicie ${previousTitle.textContent.trim()} para liberar este cron\u00f4metro.`;
+        hint.hidden = !locked;
+      });
+    }
+
+    [midweek, weekendSection].forEach(section => {
+      section.addEventListener('timerstatechange', () => wireTimerSequence(section), true);
+      wireTimerSequence(section);
+    });
+
     function buildPresidency() {
       ['midweek', 'weekend'].forEach(meeting => {
         const source = document.querySelector(`#${meeting}-program`);
@@ -630,7 +680,7 @@
         copy.querySelectorAll('label[for]').forEach(label => {
           if (idMap.has(label.htmlFor)) label.htmlFor = idMap.get(label.htmlFor);
         });
-        copy.querySelectorAll('.timer-actions, .timer-display').forEach(element => element.remove());
+        copy.querySelectorAll('.timer-actions, .timer-display, .timer-lock-hint').forEach(element => element.remove());
         copiedRows.forEach(row => {
           row.classList.remove('overtime');
           if (!row.querySelector('.participant-editor, .participant-reference, .advice-details, .meeting-note')) row.remove();
